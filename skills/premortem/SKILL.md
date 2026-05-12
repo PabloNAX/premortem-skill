@@ -153,13 +153,25 @@ Generate a visual HTML report and save it to the user's workspace.
 
 **File:** `premortem-report-[timestamp].html`
 
-The report should be a single self-contained HTML file with inline CSS. Design principles:
-- Dark background (#0a0e1a or similar), clean typography, easy to scan
-- The synthesis section (most likely failure, most dangerous failure, hidden assumption, revised plan, checklist) should be prominently displayed at the top since that's what most people will read first
-- One visual card per failure reason showing the deep-dive analysis. Each card should display the failure reason as a header, the failure story, the underlying assumption, and the early warning signs. Use distinct accent colors for each card so they're visually scannable.
-- A clear visual indicator of severity/likelihood for each failure mode
-- The round-robin visual: show the number of agents that ran and their findings as a grid or card layout, so the user can see the full scope of the premortem at a glance
-- Footer with timestamp and what was premortemed
+The report is a single self-contained HTML file with inline CSS. Use the bundled template:
+
+```
+skills/premortem/template.html
+```
+
+The template is the canonical design — Paperwork-style: light, monochrome, hairline-only, no decorative color. Read the template, then write the final report by replacing every `{{PLACEHOLDER}}` with real content and duplicating the failure-card `<article>` once per failure mode.
+
+Do NOT redesign the CSS unless the user explicitly asks. The template solves output variance across Claude sessions; rewriting it from scratch re-introduces the problem.
+
+Content rules when filling the template:
+
+- **Synthesis at the top.** Most likely failure → Most dangerous failure → Hidden assumption (italic) → Revised plan (numbered) → Pre-launch checklist (numbered).
+- **One `<article class="card">` per failure mode in the failures-grid.** Order matches the number from step 2.
+- **Severity classes on `<span class="sev">`:** `high` (red text) for the most likely and most dangerous modes, `med` (amber) for the rest, omit the class for low.
+- **Failure card content:** 2-3 short paragraphs for the story, one italic sentence for the underlying assumption, 1-2 early warning signs (each a `<li>` with bold lead phrase + dim continuation).
+- **No emoji. No additional color. No shadows, gradients, decorative blocks.**
+
+Reader test: someone scanning the page for 30 seconds should be able to name the most likely failure, the most dangerous failure, and the top revision.
 
 Open the HTML file after generating it.
 

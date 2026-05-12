@@ -10,6 +10,35 @@ A premortem assumes your plan already failed six months from now, then works bac
 
 This repo packages the premortem as a portable AI skill. Install it once, then any time you have a plan you care about, ask Claude (or Codex, or any agent that loads skills) to premortem it. You get back a written report on how the plan died, the assumptions that made the failure possible, and a revised plan you can act on this week.
 
+[![Example premortem report](assets/example-report.png)](assets/example-report.png)
+
+## Install in one line
+
+For Claude Code:
+
+```bash
+git clone --depth 1 https://github.com/PabloNAX/premortem-skill && ./premortem-skill/install.sh claude
+```
+
+For Codex or generic agents, swap the target: `./premortem-skill/install.sh codex` or `./premortem-skill/install.sh agents`. Use `all` to install everywhere.
+
+Then ask Claude (or Codex) to `premortem this: <your plan>` and the skill takes over. The full install reference is further down.
+
+## Use
+
+Example prompts that trigger the skill:
+
+```text
+premortem this launch: I am running a $297 workshop for 50 marketing managers next month
+premortem my pricing change from $19 to $49
+what could kill this hire?
+stress test this strategy pivot to enterprise
+am I missing anything before I ship this?
+poke holes in this product plan
+```
+
+The skill replies with a short summary in chat (most likely failure, hidden assumption, top revision) and saves the full report and transcript next to it.
+
 ## Why this works on Claude
 
 Ask Claude "is this a good plan?" and it finds reasons to say yes. Default behavior is agreement. The premortem flips the frame. You tell Claude the plan is already dead, and Claude stops looking for reasons it works and starts explaining how it fell apart. Researchers at Wharton and Cornell named this "prospective hindsight" and showed it sharpens failure prediction by a wide margin.
@@ -35,26 +64,16 @@ Both files open from `file://`. No server, no build step, no external assets.
 5. Synthesizes the results into the report.
 6. Saves both files and opens the HTML.
 
-## Install
+## Install reference
 
-For all local agent profiles:
-
-```bash
-./install.sh
-```
-
-For one target:
+If you already cloned the repo, the installer takes a target:
 
 ```bash
-./install.sh claude
-./install.sh codex
-./install.sh agents
-```
-
-Preview without writing:
-
-```bash
-./install.sh --dry-run
+./install.sh             # all targets
+./install.sh claude      # Claude Code only
+./install.sh codex       # Codex only
+./install.sh agents      # generic AGENTS_HOME
+./install.sh --dry-run   # preview without writing
 ```
 
 Default install paths:
@@ -65,29 +84,9 @@ Claude: $HOME/.claude/skills/premortem
 Agents: ${AGENTS_HOME:-$HOME/.agents}/skills/premortem
 ```
 
-For Claude.ai web:
+For Claude.ai web: zip `skills/premortem/` and upload it under custom skills.
 
-1. Zip the `skills/premortem/` folder.
-2. Upload it in Claude settings under custom skills.
-
-For any other agent or editor: copy `skills/premortem/` into that tool's skills, prompts, or rules directory. Then tell it `Use premortem to stress-test my plan.`
-
-If you publish under a different GitHub slug, update the stars badge at the top of this README.
-
-## Use
-
-Example prompts that trigger the skill:
-
-```text
-premortem this launch: I am running a $297 workshop for 50 marketing managers next month
-premortem my pricing change from $19 to $49
-what could kill this hire?
-stress test this strategy pivot to enterprise
-am I missing anything before I ship this?
-poke holes in this product plan
-```
-
-The skill replies with a short summary in chat (most likely failure, hidden assumption, top revision) and saves the full report and transcript next to it.
+For any other agent or editor: copy `skills/premortem/` into that tool's skills/prompts/rules directory, then tell it `Use premortem to stress-test my plan.`
 
 ## When to use it
 
@@ -117,31 +116,16 @@ The two questions sound similar. They run on different psychology.
 
 This skill encodes the prompt that triggers that second mode, plus the structure that turns the output into a written report you can hand to a co-founder or a team.
 
-## Example output (one failure card)
-
-```text
-FAILURE REASON
-Audience mismatch: marketing managers at 10-50 person companies
-need budget approval for $297 and can't self-purchase.
-
-UNDERLYING ASSUMPTION
-You assumed "marketing manager at a small company" was a reachable
-audience with autonomous spend authority. It isn't.
-
-EARLY WARNING SIGNS
-- More than 30% of registrants list themselves as solopreneur or
-  founder in checkout fields.
-- Less than 5% of cold-email replies escalate to a calendar booking
-  before the launch week ends.
-```
-
 ## Skill folder
 
 The installable skill lives here:
 
 ```text
 skills/premortem/
-  SKILL.md
+  SKILL.md           # workflow instructions
+  template.html      # canonical HTML report design (Paperwork-style)
+  agents/
+    openai.yaml      # OpenAI agent manifest
 ```
 
 Do not upload the repo root as the skill folder. Use `skills/premortem/`.

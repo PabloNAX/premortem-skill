@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<!--
+  Premortem report template — Paperwork style (light, monochrome, hairlines, no decoration).
+
+  How to use:
+  - Replace placeholders marked with {{ ... }} with real content.
+  - Duplicate the .card block once per failure mode in the failures-grid.
+  - Do not modify the <style> block unless the user explicitly asks.
+  - Severity classes on .sev: high (red), med (amber), or omit class for default gray.
+  - Synthesis blocks use the .synth-block class. .danger reddens the h3. .hidden italicizes it.
+  - The single source of color is severity. No decorative color anywhere else.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premortem · {{SUBJECT}} · {{DATE}}</title>
+<style>
+  :root {
+    --bg: #fcfcfc;
+    --text: #111111;
+    --text-2: #444444;
+    --text-3: #6e6e6e;
+    --text-4: #a8a8a8;
+    --rule: #e5e5e5;
+    --rule-strong: #cfcfcf;
+    --danger: #a83232;
+    --warning: #8a5a14;
+    --muted: #6e6e6e;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+    --sans: -apple-system, "SF Pro Text", system-ui, "Inter", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15.5px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+  body { padding: 80px 24px 120px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  .label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--text-4); font-weight: 400; text-transform: lowercase; }
+
+  header.top { margin-bottom: 96px; }
+  header.top .kicker { display: block; margin-bottom: 16px; }
+  header.top h1 { margin: 0 0 16px; font-size: 32px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: var(--text); }
+  header.top h1 .target { font-family: var(--mono); font-weight: 500; font-size: 26px; color: var(--text); }
+  header.top .sub { color: var(--text-2); font-size: 16px; max-width: 600px; line-height: 1.6; margin: 0 0 32px; }
+  header.top .meta { font-family: var(--mono); font-size: 11.5px; color: var(--text-4); line-height: 1.9; letter-spacing: 0.02em; }
+  header.top .meta span { display: inline-block; margin-right: 24px; }
+  header.top .meta b { color: var(--text-3); font-weight: 400; }
+
+  section { margin-bottom: 96px; }
+  section > .label { display: block; padding-top: 24px; border-top: 1px solid var(--rule); margin-bottom: 32px; }
+
+  .synth-block { padding-bottom: 32px; margin-bottom: 32px; border-bottom: 1px solid var(--rule); }
+  .synth-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .synth-block > .label { display: block; margin-bottom: 8px; }
+  .synth-block h3 { margin: 0 0 14px; font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -0.01em; color: var(--text); }
+  .synth-block.danger h3 { color: var(--danger); }
+  .synth-block.hidden h3 { font-style: italic; font-weight: 500; font-size: 18px; line-height: 1.4; }
+  .synth-block p { margin: 0 0 10px; color: var(--text-2); font-size: 15.5px; line-height: 1.7; }
+  .synth-block p:last-child { margin-bottom: 0; }
+
+  ol.revised, ol.checklist { padding-left: 0; list-style: none; counter-reset: item; margin: 0; }
+  ol.revised li, ol.checklist li { counter-increment: item; padding-left: 36px; position: relative; margin-bottom: 22px; font-size: 15.5px; color: var(--text-2); line-height: 1.65; }
+  ol.revised li:last-child, ol.checklist li:last-child { margin-bottom: 0; }
+  ol.revised li::before, ol.checklist li::before { content: counter(item, decimal-leading-zero); position: absolute; left: 0; top: 1px; font-family: var(--mono); font-size: 12px; color: var(--text-4); letter-spacing: 0.04em; }
+  ol.revised li strong { color: var(--text); font-weight: 600; }
+  code { font-family: var(--mono); font-size: 0.88em; color: var(--text); padding: 1px 4px; background: #f1f1f1; border-radius: 2px; }
+
+  .failures-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 48px; }
+  @media (max-width: 760px) { .failures-grid { grid-template-columns: 1fr; gap: 48px; } header.top h1 { font-size: 26px; } header.top h1 .target { font-size: 22px; } body { padding-top: 48px; } section { margin-bottom: 64px; } }
+
+  article.card { display: flex; flex-direction: column; gap: 24px; }
+  article.card .head { padding-top: 12px; border-top: 1px solid var(--rule-strong); }
+  article.card .num { display: block; margin-bottom: 8px; }
+  article.card h3 { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; letter-spacing: -0.005em; color: var(--text); }
+  article.card .sev { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: lowercase; font-weight: 400; margin-top: 10px; display: inline-block; color: var(--muted); }
+  article.card .sev.high { color: var(--danger); }
+  article.card .sev.med { color: var(--warning); }
+
+  article.card .block > .label { display: block; margin-bottom: 8px; }
+  article.card .story p { margin: 0 0 10px; font-size: 14.5px; color: var(--text-2); line-height: 1.7; }
+  article.card .story p:last-child { margin-bottom: 0; }
+
+  article.card .assumption p { margin: 0; font-size: 14.5px; color: var(--text); font-style: italic; line-height: 1.65; padding-left: 16px; border-left: 1px solid var(--rule-strong); }
+
+  article.card ul.signals { margin: 0; padding-left: 0; list-style: none; }
+  article.card ul.signals li { font-size: 14px; margin-bottom: 10px; color: var(--text-2); line-height: 1.6; padding-left: 16px; position: relative; }
+  article.card ul.signals li:last-child { margin-bottom: 0; }
+  article.card ul.signals li::before { content: "·"; position: absolute; left: 0; top: -2px; color: var(--text-4); font-size: 18px; }
+  article.card ul.signals li strong { color: var(--text); font-weight: 600; }
+
+  footer.bottom { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--text-4); font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.04em; line-height: 1.8; }
+  footer.bottom span { margin-right: 24px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="label kicker">premortem · six months ahead</span>
+  <h1>{{TITLE_PREFIX}} <span class="target">{{TARGET}}</span></h1>
+  <p class="sub">{{ONE_LINE_DESCRIPTION_OF_THE_PLAN}}</p>
+  <div class="meta">
+    <span><b>date</b> &nbsp; {{ISO_DATE_AND_TZ}}</span>
+    <span><b>agents</b> &nbsp; {{N}} parallel deep-dive</span>
+    <span><b>subject</b> &nbsp; {{SUBJECT}}</span>
+  </div>
+</header>
+
+<section>
+  <span class="label">synthesis</span>
+
+  <div class="synth-block">
+    <span class="label">most likely failure</span>
+    <h3>{{MOST_LIKELY_HEADLINE}}</h3>
+    <p>{{MOST_LIKELY_PARAGRAPH}}</p>
+  </div>
+
+  <div class="synth-block danger">
+    <span class="label">most dangerous failure</span>
+    <h3>{{MOST_DANGEROUS_HEADLINE}}</h3>
+    <p>{{MOST_DANGEROUS_PARAGRAPH}}</p>
+  </div>
+
+  <div class="synth-block hidden">
+    <span class="label">hidden assumption</span>
+    <h3>{{HIDDEN_ASSUMPTION_SENTENCE}}</h3>
+    <p>{{WHY_THIS_ASSUMPTION_IS_HIDDEN_AND_HOW_TO_TEST_IT}}</p>
+  </div>
+
+  <div class="synth-block">
+    <span class="label">revised plan</span>
+    <ol class="revised">
+      <li><strong>{{REVISION_1_HEADLINE}}.</strong> {{REVISION_1_DETAIL}}</li>
+      <!-- repeat <li> per revision, typically 4-6 items -->
+    </ol>
+  </div>
+
+  <div class="synth-block">
+    <span class="label">pre-launch checklist</span>
+    <ol class="checklist">
+      <li>{{CHECKLIST_ITEM_1}}</li>
+      <!-- repeat <li> per checklist item, typically 3-5 items -->
+    </ol>
+  </div>
+</section>
+
+<section>
+  <span class="label">failure modes · {{N}} deep dives</span>
+  <div class="failures-grid">
+
+    <!-- repeat this entire <article> per failure mode -->
+    <article class="card">
+      <div class="head">
+        <span class="label num">failure 01</span>
+        <h3>{{FAILURE_HEADLINE}}</h3>
+        <span class="sev med">{{SEVERITY_LABEL}}</span>
+        <!-- severity class: "high" red, "med" amber, omit for gray -->
+      </div>
+      <div class="block story">
+        <span class="label">failure story</span>
+        <p>{{FAILURE_STORY_PARAGRAPH_1}}</p>
+        <p>{{FAILURE_STORY_PARAGRAPH_2}}</p>
+      </div>
+      <div class="block assumption">
+        <span class="label">underlying assumption</span>
+        <p>{{ONE_SENTENCE_UNDERLYING_ASSUMPTION}}</p>
+      </div>
+      <div class="block">
+        <span class="label">early warning signs</span>
+        <ul class="signals">
+          <li><strong>{{SIGNAL_1_BOLD_PHRASE}}</strong> — {{SIGNAL_1_DETAIL}}</li>
+          <li><strong>{{SIGNAL_2_BOLD_PHRASE}}</strong> — {{SIGNAL_2_DETAIL}}</li>
+        </ul>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<footer class="bottom">
+  <span>premortem session</span>
+  <span>{{ISO_DATE_AND_TZ}}</span>
+  <span>{{N}} agents · {{N}} modes</span>
+  <span>subject · {{SUBJECT}}</span>
+</footer>
+
+</div>
+</body>
+</html>
