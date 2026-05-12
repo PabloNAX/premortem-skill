@@ -1,0 +1,10 @@
+.DS_Store
+*.log
+*.tmp
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+premortem-report-*.html
+premortem-transcript-*.md
