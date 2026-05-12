@@ -1,0 +1,8 @@
+interface:
+  display_name: "Premortem"
+  short_description: "Klein-style premortem on a plan: assume it failed, find every reason why"
+  brand_color: "#0A0A0A"
+  default_prompt: "Use $premortem to stress-test this plan. Assume it has already failed six months from now and work backward to identify every failure mode, the underlying assumptions, and a revised plan."
+
+policy:
+  allow_implicit_invocation: true
