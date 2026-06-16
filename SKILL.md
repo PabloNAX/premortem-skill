@@ -102,7 +102,9 @@ Each failure reason should be:
 
 ### step 3: deep-dive agents (one per failure reason, all in parallel)
 
-Take every failure reason from step 2 and spawn one sub-agent per reason, all in parallel. Each agent takes its assigned failure reason and goes deep on it independently.
+Take every failure reason from step 2 and spawn one sub-agent per reason, all in parallel. Each agent takes its assigned failure reason and goes deep on it independently. This is the part that makes a premortem more than a quick opinion: every failure mode gets genuinely investigated, not waved at.
+
+If the surface you're running on cannot spawn sub-agents, do each deep-dive inline instead, one failure reason at a time. Same depth, just sequential.
 
 **Sub-agent prompt template:**
 
@@ -135,8 +137,6 @@ Keep the total response under 300 words. Be direct. Don't hedge. Don't sugarcoat
 
 After all agents complete, read every deep-dive and produce the synthesis:
 
-**PREMORTEM REPORT**
-
 1. **The Most Likely Failure** — Which failure scenario is most probable given what you know about the plan? Why? This is the one the user should focus on first.
 
 2. **The Most Dangerous Failure** — Which failure scenario would cause the most damage if it happened, even if it's less likely? This is the one worth insuring against.
@@ -147,56 +147,56 @@ After all agents complete, read every deep-dive and produce the synthesis:
 
 5. **The Pre-Launch Checklist** — 3-5 specific things the user should verify, test, or put in place before executing. Each one should prevent or detect one of the failure modes identified.
 
-### step 5: generate the premortem report
+### step 5: deliver the premortem in chat
 
-Generate a visual HTML report and save it to the user's workspace.
+Write the premortem straight into the chat as one compact, scannable markdown block. No HTML, no report file, no build step. The result lives in the conversation so the user can read it in under a minute, push back, ask for more depth on one failure, or re-run it as the plan changes.
 
-**File:** `premortem-report-[timestamp].html`
+Use this shape:
 
-The report is a single self-contained HTML file with inline CSS. Use the bundled template:
+```markdown
+## Premortem: <plan in one line>
 
+It's six months out. This plan failed. Here's the autopsy.
+
+**Most likely failure** — <1-2 sentences>
+**Most dangerous failure** — <1-2 sentences>
+**Hidden assumption** — *<the one thing taken for granted that they probably never questioned>*
+
+### Failure modes
+1. **<title>** *(most likely)* — <one line: how it died and the assumption behind it> · *Watch for:* <one early warning sign>
+2. **<title>** *(most dangerous)* — <one line> · *Watch for:* <signal>
+3. **<title>** — <one line> · *Watch for:* <signal>
+   <one entry per failure reason from step 2, in the same order>
+
+### Revised plan
+1. <concrete change mapped to a failure mode — doable this week>
+2. <concrete change>
+
+### Before you commit
+- [ ] <check that prevents or detects a failure mode>
+- [ ] <check>
 ```
-skills/premortem/template.html
-```
 
-The template is the canonical design — Paperwork-style: light, monochrome, hairline-only, no decorative color. Read the template, then write the final report by replacing every `{{PLACEHOLDER}}` with real content and duplicating the failure-card `<article>` once per failure mode.
+Rules for the chat output:
 
-Do NOT redesign the CSS unless the user explicitly asks. The template solves output variance across Claude sessions; rewriting it from scratch re-introduces the problem.
+- **Lead with the synthesis.** Someone scanning for 30 seconds should be able to name the most likely failure, the most dangerous failure, and the top revision.
+- **Flag inline.** Mark the most likely and most dangerous modes with `*(most likely)*` / `*(most dangerous)*`. Leave the rest unflagged.
+- **One failure mode per reason** from step 2, same order, one line each plus a signal to watch for.
+- **Every revision maps to a failure mode.** No generic advice ("consider your pricing"). Concrete and doable this week.
+- **Keep it short.** The depth lives in the analysis; the chat output is the distilled, actionable version. Don't paste the full failure stories unless the user asks to expand one.
+- **No emoji. No tables.** Plain markdown so it renders cleanly in any chat or terminal.
 
-Content rules when filling the template:
-
-- **Synthesis at the top.** Most likely failure → Most dangerous failure → Hidden assumption (italic) → Revised plan (numbered) → Pre-launch checklist (numbered).
-- **One `<article class="card">` per failure mode in the failures-grid.** Order matches the number from step 2.
-- **Severity classes on `<span class="sev">`:** `high` (red text) for the most likely and most dangerous modes, `med` (amber) for the rest, omit the class for low.
-- **Failure card content:** 2-3 short paragraphs for the story, one italic sentence for the underlying assumption, 1-2 early warning signs (each a `<li>` with bold lead phrase + dim continuation).
-- **No emoji. No additional color. No shadows, gradients, decorative blocks.**
-
-Reader test: someone scanning the page for 30 seconds should be able to name the most likely failure, the most dangerous failure, and the top revision.
-
-Open the HTML file after generating it.
-
-### step 6: save the transcript
-
-Save the full premortem transcript as `premortem-transcript-[timestamp].md` in the same location. This includes:
-- The context that was gathered (what, who, success criteria)
-- The raw premortem failure reasons
-- All agent deep-dives
-- The full synthesis
+If — and only if — the user explicitly asks to save it, write the same block to a single `premortem-[slug].md` file. Default is chat only. Never generate HTML.
 
 ---
 
 ## output format
 
-Every premortem session produces two files:
+The premortem lives in the chat: one compact markdown block (see step 5). Synthesis at the top — most likely failure, most dangerous failure, hidden assumption — then the failure modes, the revised plan, and a short pre-launch checklist.
 
-```
-premortem-report-[timestamp].html    # visual report for scanning
-premortem-transcript-[timestamp].md  # full transcript for reference
-```
+No files by default. No HTML. No server. If the user explicitly wants a copy, save the same block as a single `premortem-[slug].md`.
 
-The user sees the HTML report first. The transcript is there if they want to dig deeper into the reasoning behind each failure scenario.
-
-Also provide a concise summary in the chat: the most likely failure, the hidden assumption, and the single most important revision to the plan. Three sentences max. The report has the full details.
+The synthesis is the product. Make it specific enough to act on this week.
 
 ---
 
@@ -214,16 +214,45 @@ Also provide a concise summary in the chat: the most likely failure, the hidden 
 
 **6 agents go deep on each reason independently, producing failure stories, underlying assumptions, and early warning signs.**
 
-**Synthesis:** Most likely failure is the audience mismatch: you're targeting people who need approval to spend $297, which adds friction you haven't accounted for. Most dangerous failure: attracting solopreneurs instead of team managers means your case studies and testimonials won't resonate with the actual target buyer for future cohorts, compounding the problem over time. Hidden assumption: you're assuming "marketing managers at 10-50 person companies" is a reachable audience, but these people don't self-identify that way and don't hang out in the same places. Revised plan: run a $47 pilot session for 20 people first. Use that to identify whether your actual buyers are team managers or solopreneurs, and build the full workshop for whoever actually shows up.
+**The chat output looks like this:**
+
+```markdown
+## Premortem: $297 live workshop on Claude Cowork for marketing teams, 50 seats
+
+It's six months out. This plan failed. Here's the autopsy.
+
+**Most likely failure** — Marketing managers at 10-50 person companies need sign-off to spend $297, and that approval friction quietly kills conversion before launch day.
+**Most dangerous failure** — The people who actually buy are solopreneurs, not team managers, so your testimonials and case studies don't resonate with the audience you need for future cohorts. The mismatch compounds.
+**Hidden assumption** — *That "marketing managers at 10-50 person companies" is a reachable audience that self-identifies and gathers somewhere you can reach.*
+
+### Failure modes
+1. **Approval friction** *(most likely)* — $297 needs a yes from someone else; the buyer stalls. · *Watch for:* checkout starts that don't complete, "let me check with my manager" replies.
+2. **Buyer/attendee mismatch** *(most dangerous)* — solopreneurs buy, managers don't; content lands wrong. · *Watch for:* signup job titles skewing solo/founder.
+3. **AI-relevance gap** — audience still unsure AI applies to them; the tool-specific pitch is a step too early. · *Watch for:* low reply rate to "Claude Cowork" framing vs generic "AI for marketing."
+4. **Prep underbudgeted** — multi-seat demo data takes ~5 weeks, you budgeted 2. · *Watch for:* demo env still broken one week out.
+5. **Hollow social proof** — solo attendees produce reviews that don't sell future cohorts. · *Watch for:* testimonials that don't mention team use.
+6. **Thin economics** — $14,850 ceiling may not beat other uses of the prep time. · *Watch for:* prep hours climbing past the revenue justification.
+
+### Revised plan
+1. Run a $47 pilot for 20 people first. Use it to learn whether real buyers are managers or solopreneurs before building the full thing.
+2. Build the full workshop for whoever actually shows up to the pilot, not who you assumed.
+3. Lead messaging with the outcome ("ship marketing faster"), not the tool, until the AI-relevance gap closes.
+
+### Before you commit
+- [ ] Pilot run and buyer job titles recorded.
+- [ ] Demo environment with realistic multi-seat data working end to end.
+- [ ] Revenue target checked against actual prep hours.
+```
 
 ---
 
 ## important notes
 
-- **Always spawn all failure agents in parallel.** Sequential spawning wastes time and lets earlier responses influence later ones.
+- **Always spawn all failure agents in parallel.** Sequential spawning wastes time and lets earlier responses influence later ones. (Only fall back to inline/sequential if the surface can't spawn sub-agents.)
 - **Always set the premortem frame explicitly.** "This has already failed" is the psychological mechanism that makes this work. Without it, the analysis defaults to polite risk assessment instead of honest failure identification.
 - **Be comprehensive but not padded.** Find every genuine failure reason. Don't stop at 3 if there are 7. But don't force 7 if there are only 3. The number should be whatever is real for this specific plan.
-- **The synthesis is the product.** Most users will read the synthesis and skim the individual failure cards. Make the synthesis specific and actionable.
+- **The synthesis is the product.** Most users read the synthesis and skim the failure modes. Make the synthesis specific and actionable.
+- **Keep the chat output short.** The depth happens in the deep-dive agents; what reaches the chat is the distilled version. Don't dump full failure stories unless the user asks to expand one.
 - **Don't sugarcoat.** The whole point of a premortem is to tell the user things they don't want to hear before reality does. If a plan has serious problems, say so directly.
 - **The revised plan must be concrete.** Don't say "consider testing your pricing." Say "run a $47 pilot with 20 people before committing to the full $297 workshop." Every revision should be something the user can actually do this week.
 - **Respect the minimum context threshold.** Running a premortem on insufficient context produces generic failures that waste the user's time. It's better to ask one more question than to produce a bad premortem.

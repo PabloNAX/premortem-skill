@@ -4,13 +4,13 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a0a0a.svg)](LICENSE)
 ![Claude skill](https://img.shields.io/badge/Claude-skill-0a0a0a)
 ![Codex skill](https://img.shields.io/badge/Codex-skill-0a0a0a)
-![No server](https://img.shields.io/badge/output-file%3A%2F%2F%20HTML-e8b94a)
+![Chat output](https://img.shields.io/badge/output-in--chat-e8b94a)
 
 A premortem assumes your plan already failed six months from now, then works backward to find every reason why. The technique was published by Gary Klein in Harvard Business Review. Daniel Kahneman called it his single most valuable decision-making technique. Google, Goldman Sachs, and Procter & Gamble run them before major decisions.
 
-This repo packages the premortem as a portable AI skill. Install it once, then any time you have a plan you care about, ask Claude (or Codex, or any agent that loads skills) to premortem it. You get back a written report on how the plan died, the assumptions that made the failure possible, and a revised plan you can act on this week.
+This repo packages the premortem as a portable AI skill. Install it once, then any time you have a plan you care about, ask Claude (or Codex, or any agent that loads skills) to premortem it. You get back a short, scannable breakdown right in the chat: how the plan died, the assumptions that made the failure possible, and a revised plan you can act on this week.
 
-[![Example premortem report](assets/example-report.png)](assets/example-report.png)
+[![Premortem skill demo](assets/demo.gif)](assets/demo.gif)
 
 ## Install in one line
 
@@ -37,7 +37,7 @@ am I missing anything before I ship this?
 poke holes in this product plan
 ```
 
-The skill replies with a short summary in chat (most likely failure, hidden assumption, top revision) and saves the full report and transcript next to it.
+The skill replies in chat with a short, scannable premortem: most likely failure, most dangerous failure, the hidden assumption, a revised plan, and a pre-launch checklist.
 
 ## Why this works on Claude
 
@@ -47,13 +47,11 @@ The reframe is the whole product. Everything else is structure.
 
 ## What it produces
 
-Two files in your workspace.
+A short, scannable premortem written straight into the chat. No files, no HTML, no build step.
 
-`premortem-report-[timestamp].html` is a single self-contained page. The synthesis sits at the top: most likely failure, most dangerous failure, the hidden assumption you never questioned, the revised plan, and a pre-launch checklist. Below the synthesis, one card per failure mode shows the failure story, the underlying assumption, and early warning signs you can watch for.
+The synthesis sits at the top: the most likely failure, the most dangerous failure, and the hidden assumption you never questioned. Below it, one line per failure mode with an early-warning signal to watch for, then a revised plan and a short pre-launch checklist. Every item is concrete enough to act on this week.
 
-`premortem-transcript-[timestamp].md` keeps the full reasoning trail: gathered context, the raw failure list, every deep-dive, and the synthesis.
-
-Both files open from `file://`. No server, no build step, no external assets.
+It stays in the conversation, so you can push back, ask for more depth on one failure, or re-run it as the plan changes. Want a copy? Ask, and it saves the same breakdown as a single Markdown file.
 
 ## How it runs
 
@@ -61,8 +59,7 @@ Both files open from `file://`. No server, no build step, no external assets.
 2. Sets the frame: "It is six months from now. This plan has failed. We are looking back to understand why."
 3. Generates failure reasons. One pass, no fixed count. Four for simple plans, nine for complex ones. Every reason is specific to your plan, not boilerplate.
 4. Spawns sub-agents in parallel, one per failure reason. Each agent writes the failure story, names the underlying assumption, and gives early warning signs you can observe.
-5. Synthesizes the results into the report.
-6. Saves both files and opens the HTML.
+5. Synthesizes everything into one compact breakdown and writes it into the chat: synthesis, failure modes, revised plan, and a pre-launch checklist.
 
 ## Install reference
 
@@ -114,7 +111,7 @@ The two questions sound similar. They run on different psychology.
 
 "This already failed, explain why" produces stories. The brain shifts into post-hoc reasoning mode and constructs specific causal chains. The output is concrete enough to act on. Kahneman points to this as the rare debiasing technique that consistently works.
 
-This skill encodes the prompt that triggers that second mode, plus the structure that turns the output into a written report you can hand to a co-founder or a team.
+This skill encodes the prompt that triggers that second mode, plus the structure that turns the output into a breakdown you can hand to a co-founder or a team.
 
 ## Skill folder
 
@@ -123,7 +120,6 @@ The installable skill lives here:
 ```text
 skills/premortem/
   SKILL.md           # workflow instructions
-  template.html      # canonical HTML report design (Paperwork-style)
   agents/
     openai.yaml      # OpenAI agent manifest
 ```
